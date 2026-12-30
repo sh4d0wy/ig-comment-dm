@@ -5,7 +5,7 @@ const fs = require('fs');
 
 const {
   IG_TOKEN, APP_SECRET, VERIFY_TOKEN, KEYWORD = 'PROMPT', MESSAGE, PORT = 3000,
-  HANDLED_FILE = 'handled.txt', REQUIRE_FOLLOW, NOT_FOLLOWING_MESSAGE,
+  HANDLED_FILE = 'handled.txt', POST_ID, REQUIRE_FOLLOW, NOT_FOLLOWING_MESSAGE,
 } = process.env;
 
 // shortcut: handled ids kept in a flat file, fine for one account, use a DB if you scale
@@ -33,6 +33,7 @@ async function handle(payload, send = sendReply, follows = isFollowing) {
       const c = ch.value;
       if (ch.field !== 'comments' || !c?.id || handled.has(c.id)) continue;
       if (c.from?.id === entry.id) continue; // our own comments / replies
+      if (POST_ID && c.media?.id !== POST_ID) continue; // only the chosen post
       if (!matches(c.text)) continue;
       handled.add(c.id); // mark first so a webhook retry can't double-send
       fs.appendFileSync(HANDLED_FILE, c.id + '\n');

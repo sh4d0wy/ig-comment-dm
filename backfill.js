@@ -4,6 +4,7 @@
 const { handle, matches, handled } = require('./server');
 
 const SEND = process.argv.includes('--send');
+const POST = process.env.POST_ID;
 const WEEK = 7 * 24 * 3600 * 1000; // Instagram only allows a private reply within 7 days of the comment
 const BASE = 'https://graph.instagram.com/v23.0';
 const get = async (url) => {
@@ -21,7 +22,8 @@ async function* pages(url) {
   const me = (await get(`${BASE}/me?fields=user_id`)).user_id;
   const found = [];
   // shortcut: only the latest 25 posts are scanned, raise limit= if you have fresh comments on older posts
-  for await (const media of pages(`${BASE}/me/media?fields=id&limit=25`)) {
+  const posts = POST ? [{ id: POST }] : pages(`${BASE}/me/media?fields=id&limit=25`);
+  for await (const media of posts) {
     for await (const c of pages(`${BASE}/${media.id}/comments?fields=id,text,timestamp,from&limit=50`)) {
       if (Date.now() - Date.parse(c.timestamp) > WEEK) continue;
       if (c.from?.id === me || !matches(c.text) || handled.has(c.id)) continue;

@@ -15,6 +15,9 @@ Set `REQUIRE_FOLLOW=1` and DM senders who don't follow you get `NOT_FOLLOWING_ME
 ## Comments made before the webhook was running
 `node --env-file=.env backfill.js` lists keyword comments (last 7 days, latest 25 posts) that haven't been answered. Add `--send` to DM them. It shares `handled.txt` with the server, so nobody gets two messages.
 
+## One post only
+Set `POST_ID=<media id>` to answer comments on that post only. It applies to the server and to `backfill.js` (which then skips scanning your other posts). DMs aren't tied to a post, so they're unaffected. Find the media ID with `me/media` in the Graph API explorer, or from the dry run's post listing.
+
 ## Rules from Instagram
 - One private reply per comment, within 7 days of the comment.
 - DM replies must be sent within 24 hours of their message.

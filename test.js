@@ -1,11 +1,11 @@
 const test = require('node:test');
 const assert = require('node:assert');
-process.env.KEYWORD = 'prompt'; process.env.REQUIRE_FOLLOW = '1'; process.env.MESSAGE = 'LINK'; process.env.NOT_FOLLOWING_MESSAGE = 'FOLLOW'; process.env.APP_SECRET = 's'; process.env.HANDLED_FILE = '/tmp/ig-test-handled.txt';
+process.env.KEYWORD = 'prompt'; process.env.POST_ID = 'P1'; process.env.REQUIRE_FOLLOW = '1'; process.env.MESSAGE = 'LINK'; process.env.NOT_FOLLOWING_MESSAGE = 'FOLLOW'; process.env.APP_SECRET = 's'; process.env.HANDLED_FILE = '/tmp/ig-test-handled.txt';
 require('fs').rmSync(process.env.HANDLED_FILE, { force: true });
 const { handle, validSig } = require('./server');
 const crypto = require('crypto');
 
-const ev = (id, text, from = 'u1') => ({ entry: [{ id: 'me', changes: [{ field: 'comments', value: { id, text, from: { id: from } } }] }] });
+const ev = (id, text, from = 'u1', media = 'P1') => ({ entry: [{ id: 'me', changes: [{ field: 'comments', value: { id, text, from: { id: from }, media: { id: media } } }] }] });
 
 test('replies once to keyword comments only', async () => {
   const sent = [];
@@ -14,6 +14,7 @@ test('replies once to keyword comments only', async () => {
   await handle(ev('c1', 'Send me the PROMPT please'), send); // duplicate delivery
   await handle(ev('c2', 'nice post'), send);
   await handle(ev('c3', 'prompt', 'me'), send); // own comment
+  await handle(ev('c4', 'prompt', 'u1', 'OTHER'), send); // different post
   assert.deepStrictEqual(sent, ['c1']);
 });
 
