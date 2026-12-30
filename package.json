@@ -1,0 +1,9 @@
+{
+  "name": "ig-comment-dm",
+  "version": "1.0.0",
+  "description": "Reply to Instagram comments containing a keyword with a private DM",
+  "main": "server.js",
+  "scripts": { "start": "node server.js", "test": "node --test" },
+  "engines": { "node": ">=18" },
+  "license": "MIT"
+}
