@@ -5,7 +5,7 @@ const fs = require('fs');
 
 const {
   IG_TOKEN, APP_SECRET, VERIFY_TOKEN, KEYWORD = 'PROMPT', MESSAGE, PORT = 3000,
-  HANDLED_FILE = 'handled.txt',
+  HANDLED_FILE = 'handled.txt', REQUIRE_FOLLOW, NOT_FOLLOWING_MESSAGE,
 } = process.env;
 
 // shortcut: handled ids kept in a flat file, fine for one account, use a DB if you scale
@@ -13,15 +13,20 @@ const handled = new Set(fs.existsSync(HANDLED_FILE) ? fs.readFileSync(HANDLED_FI
 
 const matches = (text = '') => text.toLowerCase().includes(KEYWORD.toLowerCase());
 
-const sendReply = (recipient) =>
+const sendReply = (recipient, text = MESSAGE) =>
   fetch('https://graph.instagram.com/v23.0/me/messages', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${IG_TOKEN}` },
-    body: JSON.stringify({ recipient, message: { text: MESSAGE } }),
+    body: JSON.stringify({ recipient, message: { text } }),
   }).then(async (r) => { if (!r.ok) throw new Error(await r.text()); });
 
+// User Profile API: works for people who messaged you recently.
+const isFollowing = (igsid) =>
+  fetch(`https://graph.instagram.com/v23.0/${igsid}?fields=is_user_follow_business`, { headers: { Authorization: `Bearer ${IG_TOKEN}` } })
+    .then(async (r) => { const d = await r.json(); if (!r.ok) throw new Error(JSON.stringify(d)); return d.is_user_follow_business; });
+
 // Returns the comment/message ids it replied to. `send` is injectable for tests.
-async function handle(payload, send = sendReply) {
+async function handle(payload, send = sendReply, follows = isFollowing) {
   const done = [];
   for (const entry of payload.entry || []) {
     for (const ch of entry.changes || []) {
@@ -41,7 +46,11 @@ async function handle(payload, send = sendReply) {
       if (!matches(m.message.text)) continue;
       handled.add(id);
       fs.appendFileSync(HANDLED_FILE, id + '\n');
-      try { await send({ id: m.sender.id }); done.push(id); }
+      try {
+        const ok = !REQUIRE_FOLLOW || await follows(m.sender.id);
+        await send({ id: m.sender.id }, ok ? MESSAGE : (NOT_FOLLOWING_MESSAGE || 'Follow me first, then send the keyword again!'));
+        done.push(id);
+      }
       catch (e) { console.error('send failed', id, e.message); }
     }
   }

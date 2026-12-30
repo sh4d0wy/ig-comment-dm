@@ -9,6 +9,9 @@ When someone comments a keyword on your Instagram post, or DMs it to you (messag
 4. Expose it over HTTPS (deploy anywhere, or `ngrok http 3000` to test).
 5. In the Meta app, Webhooks → Instagram: callback URL `https://<host>/webhook`, your `VERIFY_TOKEN`, subscribe to **comments** and **messages**.
 
+## Follower-only
+Set `REQUIRE_FOLLOW=1` and DM senders who don't follow you get `NOT_FOLLOWING_MESSAGE` instead of the link (they can send the keyword again after following). It uses the User Profile API field `is_user_follow_business`. Applies to DMs only, not comment replies.
+
 ## Rules from Instagram
 - One private reply per comment, within 7 days of the comment.
 - DM replies must be sent within 24 hours of their message.
