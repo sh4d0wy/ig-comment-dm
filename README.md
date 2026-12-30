@@ -12,6 +12,9 @@ When someone comments a keyword on your Instagram post, or DMs it to you (messag
 ## Follower-only
 Set `REQUIRE_FOLLOW=1` and DM senders who don't follow you get `NOT_FOLLOWING_MESSAGE` instead of the link (they can send the keyword again after following). It uses the User Profile API field `is_user_follow_business`. Applies to DMs only, not comment replies.
 
+## Comments made before the webhook was running
+`node --env-file=.env backfill.js` lists keyword comments (last 7 days, latest 25 posts) that haven't been answered. Add `--send` to DM them. It shares `handled.txt` with the server, so nobody gets two messages.
+
 ## Rules from Instagram
 - One private reply per comment, within 7 days of the comment.
 - DM replies must be sent within 24 hours of their message.

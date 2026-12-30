@@ -87,4 +87,4 @@ if (require.main === module) {
   }).listen(PORT, () => console.log(`listening on :${PORT}, keyword "${KEYWORD}"`));
 }
 
-module.exports = { handle, matches, validSig };
+module.exports = { handle, matches, validSig, handled, sendReply };
