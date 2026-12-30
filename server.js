@@ -13,15 +13,15 @@ const handled = new Set(fs.existsSync(HANDLED_FILE) ? fs.readFileSync(HANDLED_FI
 
 const matches = (text = '') => text.toLowerCase().includes(KEYWORD.toLowerCase());
 
-const sendPrivateReply = (commentId) =>
+const sendReply = (recipient) =>
   fetch('https://graph.instagram.com/v23.0/me/messages', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${IG_TOKEN}` },
-    body: JSON.stringify({ recipient: { comment_id: commentId }, message: { text: MESSAGE } }),
+    body: JSON.stringify({ recipient, message: { text: MESSAGE } }),
   }).then(async (r) => { if (!r.ok) throw new Error(await r.text()); });
 
-// Returns the comment ids it replied to. `send` is injectable for tests.
-async function handle(payload, send = sendPrivateReply) {
+// Returns the comment/message ids it replied to. `send` is injectable for tests.
+async function handle(payload, send = sendReply) {
   const done = [];
   for (const entry of payload.entry || []) {
     for (const ch of entry.changes || []) {
@@ -31,8 +31,18 @@ async function handle(payload, send = sendPrivateReply) {
       if (!matches(c.text)) continue;
       handled.add(c.id); // mark first so a webhook retry can't double-send
       fs.appendFileSync(HANDLED_FILE, c.id + '\n');
-      try { await send(c.id); done.push(c.id); }
+      try { await send({ comment_id: c.id }); done.push(c.id); }
       catch (e) { console.error('send failed', c.id, e.message); }
+    }
+    // DMs (including message requests from non-followers). Reply allowed within 24h of their message.
+    for (const m of entry.messaging || []) {
+      const id = m.message?.mid;
+      if (!id || m.message.is_echo || m.sender?.id === entry.id || handled.has(id)) continue;
+      if (!matches(m.message.text)) continue;
+      handled.add(id);
+      fs.appendFileSync(HANDLED_FILE, id + '\n');
+      try { await send({ id: m.sender.id }); done.push(id); }
+      catch (e) { console.error('send failed', id, e.message); }
     }
   }
   return done;

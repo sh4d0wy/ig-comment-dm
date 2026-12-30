@@ -9,12 +9,23 @@ const ev = (id, text, from = 'u1') => ({ entry: [{ id: 'me', changes: [{ field: 
 
 test('replies once to keyword comments only', async () => {
   const sent = [];
-  const send = async (id) => sent.push(id);
+  const send = async (r) => sent.push(r.comment_id || r.id);
   await handle(ev('c1', 'Send me the PROMPT please'), send);
   await handle(ev('c1', 'Send me the PROMPT please'), send); // duplicate delivery
   await handle(ev('c2', 'nice post'), send);
   await handle(ev('c3', 'prompt', 'me'), send); // own comment
   assert.deepStrictEqual(sent, ['c1']);
+});
+
+test('replies to keyword DMs, skips echoes and other text', async () => {
+  const sent = [];
+  const send = async (r) => sent.push(r.id);
+  const dm = (mid, text, sender = 'u9', extra = {}) => ({ entry: [{ id: 'me', messaging: [{ sender: { id: sender }, message: { mid, text, ...extra } }] }] });
+  await handle(dm('m1', 'prompt'), send);
+  await handle(dm('m1', 'prompt'), send);
+  await handle(dm('m2', 'hello'), send);
+  await handle(dm('m3', 'prompt', 'u9', { is_echo: true }), send);
+  assert.deepStrictEqual(sent, ['u9']);
 });
 
 test('signature check', () => {
