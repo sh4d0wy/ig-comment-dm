@@ -78,8 +78,10 @@ if (require.main === module) {
         const raw = Buffer.concat(chunks);
         if (!validSig(raw, req.headers['x-hub-signature-256'])) return res.writeHead(401).end();
         res.writeHead(200).end(); // ack fast, Meta retries on slow replies
-        try { handle(JSON.parse(raw)).then((d) => d.length && console.log('replied to', d)); }
-        catch (e) { console.error('bad payload', e.message); }
+        // .catch matters: an unhandled rejection kills the process on modern Node
+        Promise.resolve().then(() => handle(JSON.parse(raw)))
+          .then((d) => d.length && console.log('replied to', d))
+          .catch((e) => console.error('handler failed', e.message));
       });
     } else res.writeHead(404).end();
   }).listen(PORT, () => console.log(`listening on :${PORT}, keyword "${KEYWORD}"`));
